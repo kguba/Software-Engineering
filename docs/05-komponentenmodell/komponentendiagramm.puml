@@ -66,8 +66,9 @@ IPersist )-- StationComp
 
 note right of BenutzerComp
   Klassen: Benutzer (abstrakt),
-  Finder, Sucher, Operator
-  + Authentifizierbar
+  Finder, Sucher;
+  Operator separat, realisiert
+  nur Authentifizierbar
 end note
 
 note right of MeldeComp

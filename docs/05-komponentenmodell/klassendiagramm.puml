@@ -42,6 +42,7 @@ class Sucher {
 }
 
 class Operator {
+  - operatorId: int
   - name: String
   - dienstgrad: String
   + fundmeldungErfassen(formularFoto: String, beschreibung: String, fundort: String, fundzeit: DateTime): Fundmeldung
@@ -54,7 +55,8 @@ class Operator {
 
 Benutzer <|-- Finder
 Benutzer <|-- Sucher
-Benutzer <|-- Operator
+' Operator erbt bewusst nicht von Benutzer (Review R1):
+' Mitarbeiterrolle, nur gemeinsame Authentifizierung über Interface.
 Authentifizierbar <|.. Finder
 Authentifizierbar <|.. Sucher
 Authentifizierbar <|.. Operator
@@ -151,8 +153,9 @@ Fundmeldung "0..*" -- "0..*" Verlustmeldung
 Finder ..> Fundstation : fundmeldungAbgeben
 
 note right of Benutzer
-  abstrakte Superklasse
-  (nicht instanziierbar)
+  abstrakte Superklasse nur für
+  Finder und Sucher
+  (App-Nutzer, nicht Operator)
 end note
 
 note right of Meldung

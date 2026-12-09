@@ -4,10 +4,10 @@ Fachlicher Bezug: Fundbüro-App *Found* (Anwendungsfälle Fundmeldung / Verlustm
 
 | Komponente | Stereotype | Zugeordnete Klassen / Schnittstellen | Bemerkung |
 |---|---|---|---|
-| Benutzerverwaltung | – | `Benutzer` (abstrakt), `Finder`, `Sucher`, `Operator`, `«interface» Authentifizierbar` | Registrierung und Anmeldung |
+| Benutzerverwaltung | – | `Benutzer` (abstrakt), `Finder`, `Sucher`, `Operator`, `«interface» Authentifizierbar` | Finder/Sucher erben von `Benutzer`; Operator nur über Interface |
 | Meldewesen | – | `Meldung` (abstrakt), `Fundmeldung`, `Verlustmeldung`, `Gegenstand`, `Abgleich`, `«interface» Archivierbar` | Kern der Fallstudie |
 | Stationsverwaltung | – | `Fundstation` | Ein-/Auslagerung, Öffnungszeiten |
-| Mobile App UI | `«presentation»` | – (keine Fachklasse) | Darstellung und Eingabe |
+| Mobile App UI | `«presentation»` | – (keine Fachklasse) | Darstellung und Eingabe; orchestriert Aufrufe |
 | Benachrichtigungsdienst | `«external»` | – | z. B. SMS/E-Mail bei Kontaktfreigabe |
 | Persistenz / Datenbank | `«persistence»` | – | Speicherung aller Fachobjekte |
 
@@ -24,6 +24,7 @@ Fachlicher Bezug: Fundbüro-App *Found* (Anwendungsfälle Fundmeldung / Verlustm
 
 ## Modellentscheidungen (kurz)
 
-1. **Generalisierung:** `Finder`/`Sucher`/`Operator` → abstrakte Superklasse `Benutzer`; `Fundmeldung`/`Verlustmeldung` → abstrakte Superklasse `Meldung`.
+1. **Generalisierung:** `Finder`/`Sucher` → abstrakte Superklasse `Benutzer`; `Operator` erbt nicht (nur `Authentifizierbar`). `Fundmeldung`/`Verlustmeldung` → abstrakte Superklasse `Meldung`.
 2. **Schnittstellen (Klassenebene):** `Authentifizierbar`, `Archivierbar`.
 3. **Spezielle Assoziationen:** Komposition Fundmeldung–Gegenstand; Aggregation Fundstation–Gegenstand; Assoziationsklasse `Abgleich` für „passt zu“.
+4. **Komponenten:** Fachlogik (Identität, Einlagerung) über bereitgestellte/benötigte Schnittstellen; UI orchestriert nur.
