@@ -1,0 +1,90 @@
+@startuml komponentendiagramm
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam linetype ortho
+title Fundbüro-App Found – Komponentendiagramm mit Schnittstellen (Übung 5)
+
+' ===== Externe / zusätzliche Komponenten =====
+component [Mobile App UI] as UI <<presentation>>
+component [Benachrichtigungsdienst] as Notify <<external>>
+component [Persistenz / Datenbank] as DB <<persistence>>
+
+' ===== Fachliche Komponenten aus dem Klassendiagramm =====
+component [Benutzerverwaltung] as BenutzerComp {
+  component [Authentifizierung] as AuthPart
+}
+
+component [Meldewesen] as MeldeComp {
+  component [Fundverwaltung] as FundPart
+  component [Verlustverwaltung] as VerlustPart
+}
+
+component [Stationsverwaltung] as StationComp
+
+' ===== Bereitgestellte Schnittstellen (Ball) =====
+interface "IAuthentifizierung" as IAuth
+interface "IFundmeldung" as IFund
+interface "IVerlustmeldung" as IVerlust
+interface "IStation" as IStation
+interface "IBenachrichtigung" as INotify
+interface "IPersistenz" as IPersist
+
+' Anbieter (provided / lollipop)
+BenutzerComp -up- IAuth
+MeldeComp -up- IFund
+MeldeComp -up- IVerlust
+StationComp -up- IStation
+Notify -up- INotify
+DB -up- IPersist
+
+' ===== Benötigte Schnittstellen (Socket) und Konnektoren =====
+UI -down-( IAuth
+UI -down-( IFund
+UI -down-( IVerlust
+UI -down-( IStation
+
+MeldeComp -down-( IAuth : Identität prüfen
+MeldeComp -down-( IStation : Einlagerung / Ausgabe
+MeldeComp -down-( INotify : Kontaktfreigabe / Treffer
+MeldeComp -down-( IPersist
+
+BenutzerComp -down-( IPersist
+StationComp -down-( IPersist
+
+' Ball-and-Socket-Verbindungen
+IAuth )-- UI
+IFund )-- UI
+IVerlust )-- UI
+IStation )-- UI
+
+IAuth )-- MeldeComp
+IStation )-- MeldeComp
+INotify )-- MeldeComp
+IPersist )-- MeldeComp
+IPersist )-- BenutzerComp
+IPersist )-- StationComp
+
+note right of BenutzerComp
+  Klassen: Benutzer (abstrakt),
+  Finder, Sucher, Operator
+  + Authentifizierbar
+end note
+
+note right of MeldeComp
+  Klassen: Meldung (abstrakt),
+  Fundmeldung, Verlustmeldung,
+  Gegenstand, Abgleich
+  + Archivierbar
+end note
+
+note right of StationComp
+  Klassen: Fundstation
+  Aggregation zu Gegenstand
+end note
+
+note bottom of Notify
+  externe Komponente
+  (z. B. SMS/E-Mail-Dienst)
+end note
+
+@enduml

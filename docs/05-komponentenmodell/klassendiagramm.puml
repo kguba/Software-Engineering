@@ -1,0 +1,168 @@
+@startuml klassendiagramm
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam shadowing false
+skinparam classFontSize 12
+skinparam packageStyle rectangle
+title Fundbüro-App Found – Erweitertes Klassendiagramm (Übung 5)
+
+' ===== Schnittstellen =====
+interface Authentifizierbar {
+  + anmelden(kennung: String, geheimnis: String): boolean
+}
+
+interface Archivierbar {
+  + archivieren(): void
+  + loeschen(): void
+}
+
+' ===== Generalisierung Benutzer =====
+abstract class Benutzer {
+  - benutzerId: int
+  - telefonnummer: String
+  + registrieren(): boolean
+}
+
+class Finder {
+  - anonym: boolean
+  + fundmeldungErstellen(beschreibung: String, fundort: String, fundzeit: DateTime): Fundmeldung
+  + abgabeorteAnzeigen(standort: String): List<Fundstation>
+  + fundmeldungAbgeben(fundmeldung: Fundmeldung, station: Fundstation): void
+}
+
+class Sucher {
+  - vorname: String
+  - nachname: String
+  - email: String
+  - ausweisVerifiziert: boolean
+  + verlustmeldungErstellen(gegenstandsart: String, beschreibung: String, verlustort: String, verlustzeit: DateTime): Verlustmeldung
+  + fundmeldungenDurchsuchen(suchbegriff: String, ort: String): List<Fundmeldung>
+  + fundReservieren(fundmeldung: Fundmeldung): boolean
+  + finderKontaktieren(fundmeldung: Fundmeldung, nachricht: String): boolean
+}
+
+class Operator {
+  - name: String
+  - dienstgrad: String
+  + fundmeldungErfassen(formularFoto: String, beschreibung: String, fundort: String, fundzeit: DateTime): Fundmeldung
+  + fundgegenstandAnnehmen(gegenstand: Gegenstand, fundmeldung: Fundmeldung): void
+  + identitaetPruefen(sucher: Sucher, ausweisnummer: String): boolean
+  + eigentumPruefen(fundmeldung: Fundmeldung, angaben: String): boolean
+  + gegenstandAusgeben(fundmeldung: Fundmeldung, sucher: Sucher): void
+  + vorgangArchivieren(fundmeldung: Fundmeldung): void
+}
+
+Benutzer <|-- Finder
+Benutzer <|-- Sucher
+Benutzer <|-- Operator
+Authentifizierbar <|.. Finder
+Authentifizierbar <|.. Sucher
+Authentifizierbar <|.. Operator
+
+' ===== Generalisierung Meldung =====
+abstract class Meldung {
+  - meldungId: int
+  - beschreibung: String
+  - status: String
+  - fotoUrls: List<String>
+  + fotoHochladen(fotoUrl: String): void
+  + statusAendern(neuerStatus: String): void
+}
+
+class Fundmeldung {
+  - fundort: String
+  - fundzeit: DateTime
+  - kontaktfreigabe: boolean
+  - erstelltAm: DateTime
+  + veroeffentlichen(): boolean
+  + setKontaktfreigabe(freigabe: boolean): void
+  + reservieren(sucher: Sucher): boolean
+  + istAbgelaufen(): boolean
+}
+
+class Verlustmeldung {
+  - gegenstandsart: String
+  - verlustort: String
+  - verlustzeit: DateTime
+  + bearbeiten(beschreibung: String, verlustort: String): void
+  + trefferSuchen(): List<Fundmeldung>
+  + mitFundAbgleichen(fundmeldung: Fundmeldung): boolean
+}
+
+Meldung <|-- Fundmeldung
+Meldung <|-- Verlustmeldung
+Archivierbar <|.. Fundmeldung
+Archivierbar <|.. Verlustmeldung
+
+' ===== Fachobjekte =====
+class Gegenstand {
+  - gegenstandId: int
+  - bezeichnung: String
+  - kategorie: String
+  - farbe: String
+  - kennzeichnung: String
+  - zustand: String
+  + kennzeichnen(kennzeichnung: String): void
+  + zustandAktualisieren(zustand: String): void
+  + getBeschreibung(): String
+}
+
+class Fundstation {
+  - stationId: int
+  - name: String
+  - typ: String
+  - adresse: String
+  - lagerort: String
+  - oeffnungszeiten: String
+  + gegenstandEinlagern(gegenstand: Gegenstand): void
+  + gegenstandAuslagern(gegenstand: Gegenstand): void
+  + entfernungBerechnen(standort: String): double
+  + istGeoeffnet(zeitpunkt: DateTime): boolean
+}
+
+' Assoziationsklasse für den Abgleich Fund <-> Verlust
+class Abgleich {
+  - abgleichId: int
+  - aehnlichkeit: double
+  - geprueftAm: DateTime
+  - status: String
+  + bestaetigen(): void
+  + verwerfen(): void
+}
+
+' ===== Assoziationen =====
+Finder "0..1" --> "0..*" Fundmeldung : erstellt >
+Sucher "1" --> "0..*" Verlustmeldung : erstellt >
+Operator "0..1" --> "0..*" Fundmeldung : erfasst / bearbeitet >
+Operator "0..*" --> "1" Fundstation : arbeitet in >
+Sucher "0..1" --> "0..*" Fundmeldung : reserviert >
+
+' Komposition: Fundmeldung besitzt ihren Gegenstand
+Fundmeldung "1" *-- "1" Gegenstand : beschreibt >
+
+' Aggregation: Station verwahrt Gegenstände (Lebenszyklus unabhängig)
+Fundstation "0..1" o-- "0..*" Gegenstand : verwahrt >
+
+' Many-to-many über Assoziationsklasse
+Fundmeldung "0..*" -- "0..*" Verlustmeldung
+(Fundmeldung, Verlustmeldung) .. Abgleich
+
+' Navigationshinweis Abgabe
+Finder ..> Fundstation : fundmeldungAbgeben
+
+note right of Benutzer
+  abstrakte Superklasse
+  (nicht instanziierbar)
+end note
+
+note right of Meldung
+  abstrakte Superklasse
+  gemeinsame Melde-Attribute
+end note
+
+note bottom of Abgleich
+  Assoziationsklasse für
+  "passt zu"
+end note
+
+@enduml
