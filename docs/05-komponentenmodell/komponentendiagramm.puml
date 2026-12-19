@@ -1,91 +1,96 @@
-@startuml komponentendiagramm
-skinparam componentStyle rectangle
+@startuml
+!pragma layout smetana
+left to right direction
+skinparam componentStyle uml2
 skinparam shadowing false
-skinparam linetype ortho
-title Fundbüro-App Found – Komponentendiagramm mit Schnittstellen (Übung 5)
+skinparam linetype polyline
+skinparam packageStyle rectangle
+skinparam nodesep 55
+skinparam ranksep 95
 
-' ===== Externe / zusätzliche Komponenten =====
-component [Mobile App UI] as UI <<presentation>>
-component [Benachrichtigungsdienst] as Notify <<external>>
-component [Persistenz / Datenbank] as DB <<persistence>>
-
-' ===== Fachliche Komponenten aus dem Klassendiagramm =====
-component [Benutzerverwaltung] as BenutzerComp {
-  component [Authentifizierung] as AuthPart
+rectangle "Präsentationsschicht" as LayerUI {
+  component [Mobile App UI] <<presentation>> as UI
+  note bottom of UI
+    Fachklassen: keine
+  end note
 }
 
-component [Meldewesen] as MeldeComp {
-  component [Fundverwaltung] as FundPart
-  component [Verlustverwaltung] as VerlustPart
+rectangle "Logikschicht / Fachkomponenten" as LayerLogic {
+  component [Benutzerverwaltung] <<component>> as UserMgmt
+  note right of UserMgmt
+    Klassen / Interfaces:
+    Benutzer (abstrakt)
+    Finder, Sucher, Operator
+    Authentifizierbar (Interface)
+  end note
+
+  component [Meldewesen] <<component>> as Reporting
+  note right of Reporting
+    Klassen / Interfaces:
+    Meldung (abstrakt)
+    Fundmeldung, Verlustmeldung
+    Gegenstand, Abgleich
+    Archivierbar (Interface)
+    Teilbereiche: Fundverwaltung, Verlustverwaltung
+  end note
+
+  component [Stationsverwaltung] <<component>> as StationMgmt
+  note right of StationMgmt
+    Klasse:
+    Fundstation
+  end note
 }
 
-component [Stationsverwaltung] as StationComp
+rectangle "Infrastruktur & Externe Dienste" as LayerInfra {
+  component [Persistenz / Datenbank] <<persistence>> as Persistence
+  note bottom of Persistence
+    Fachklassen: keine
+    Persistenz für Anwendungsdaten
+  end note
 
-' ===== Bereitgestellte Schnittstellen (Ball) =====
+  component [Benachrichtigungsdienst] <<external>> as NotifySvc
+  note bottom of NotifySvc
+    Fachklassen: keine
+    Externe Kanäle: SMS / E-Mail
+  end note
+}
+
+' Vertikale Reihenfolge innerhalb der Logikschicht zur Reduktion von Kreuzungen
+UserMgmt -[hidden]down- Reporting
+Reporting -[hidden]down- StationMgmt
+
+' Vertikale Reihenfolge innerhalb der Infrastrukturschicht
+Persistence -[hidden]down- NotifySvc
+
+' Bereitgestellte Schnittstellen (Provided Interfaces)
 interface "IAuthentifizierung" as IAuth
-interface "IFundmeldung" as IFund
-interface "IVerlustmeldung" as IVerlust
+interface "IFundmeldung" as IFundmeldung
+interface "IVerlustmeldung" as IVerlustmeldung
 interface "IStation" as IStation
-interface "IBenachrichtigung" as INotify
-interface "IPersistenz" as IPersist
+interface "IPersistenz" as IPersistenz
+interface "IBenachrichtigung" as IBenachrichtigung
 
-' Anbieter (provided / lollipop)
-BenutzerComp -up- IAuth
-MeldeComp -up- IFund
-MeldeComp -up- IVerlust
-StationComp -up- IStation
-Notify -up- INotify
-DB -up- IPersist
+UserMgmt -up- IAuth
+Reporting -up- IFundmeldung
+Reporting -up- IVerlustmeldung
+StationMgmt -down- IStation
 
-' ===== Benötigte Schnittstellen (Socket) und Konnektoren =====
-UI -down-( IAuth
-UI -down-( IFund
-UI -down-( IVerlust
-UI -down-( IStation
+Persistence -left- IPersistenz
+NotifySvc -left- IBenachrichtigung
 
-MeldeComp -down-( IAuth : Identität prüfen
-MeldeComp -down-( IStation : Einlagerung / Ausgabe
-MeldeComp -down-( INotify : Kontaktfreigabe / Treffer
-MeldeComp -down-( IPersist
+' Benötigte Schnittstellen (Required Interfaces) - UI
+UI -(0- IAuth
+UI -(0- IFundmeldung
+UI -(0- IVerlustmeldung
+UI -(0- IStation
 
-BenutzerComp -down-( IPersist
-StationComp -down-( IPersist
+' Benötigte Schnittstellen (Required Interfaces) - Fachkomponenten
+Reporting -(0- IAuth
+Reporting -(0- IStation
+Reporting -(0- IPersistenz
+Reporting -(0- IBenachrichtigung
 
-' Ball-and-Socket-Verbindungen
-IAuth )-- UI
-IFund )-- UI
-IVerlust )-- UI
-IStation )-- UI
-
-IAuth )-- MeldeComp
-IStation )-- MeldeComp
-INotify )-- MeldeComp
-IPersist )-- MeldeComp
-IPersist )-- BenutzerComp
-IPersist )-- StationComp
-
-note right of BenutzerComp
-  Klassen: Benutzer (abstrakt),
-  Finder, Sucher;
-  Operator separat, realisiert
-  nur Authentifizierbar
-end note
-
-note right of MeldeComp
-  Klassen: Meldung (abstrakt),
-  Fundmeldung, Verlustmeldung,
-  Gegenstand, Abgleich
-  + Archivierbar
-end note
-
-note right of StationComp
-  Klassen: Fundstation
-  Aggregation zu Gegenstand
-end note
-
-note bottom of Notify
-  externe Komponente
-  (z. B. SMS/E-Mail-Dienst)
-end note
+UserMgmt -(0- IPersistenz
+StationMgmt -(0- IPersistenz
 
 @enduml

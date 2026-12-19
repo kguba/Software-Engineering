@@ -1,4 +1,6 @@
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Demo und Tests für den Anwendungsfall "Fundgegenstand reservieren und abholen"
@@ -12,6 +14,7 @@ public class Main {
     private static int fehlgeschlagen = 0;
 
     public static void main(String[] args) {
+        demoFundmeldungenAuflisten();
         testHauptablaufAbholungErfolgreich();
         testFehlerfallEigentumNichtNachgewiesen();
         testAlternativfallBereitsReserviert();
@@ -22,6 +25,76 @@ public class Main {
         if (fehlgeschlagen > 0) {
             System.exit(1);
         }
+    }
+
+    /**
+     * Demo aus dem Team-Stand (Commit "Update component diagram and demo output"):
+     * mehrere Fundmeldungen mit je einem eigenen Gegenstand anlegen und auflisten.
+     * Reine Ausgabe, keine Prüfung.
+     */
+    private static void demoFundmeldungenAuflisten() {
+        System.out.println("--- Demo: Fundmeldungen auflisten ---");
+        Gegenstand schluessel = new Gegenstand(
+                1, "Schlüsselbund", "Schlüssel", "silber", "Anhänger 'M.K.'", "gut"
+        );
+        Fundmeldung meldung = new Fundmeldung(
+                100,
+                "Drei Schlüssel an einem Ring",
+                "S-Bahn Pasing",
+                LocalDateTime.of(2026, 11, 17, 14, 30),
+                schluessel
+        );
+        meldung.veroeffentlichen();
+
+        Gegenstand laptop = new Gegenstand(
+                2, "Laptop", "Elektronik", "schwarz", "Aufkleber mit Stern", "gut"
+        );
+        Fundmeldung laptopMeldung = new Fundmeldung(
+                102,
+                "Schwarzer Laptop in einer grauen Hülle",
+                "Hauptbahnhof, Gleis 7",
+                LocalDateTime.of(2026, 12, 8, 9, 15),
+                laptop
+        );
+
+        Gegenstand geldbeutel = new Gegenstand(
+                3, "Geldbeutel", "Accessoire", "braun", "Gravur 'A.B.'", "gebraucht"
+        );
+        Fundmeldung geldbeutelMeldung = new Fundmeldung(
+                103,
+                "Brauner Geldbeutel mit Ausweisfach",
+                "Stadtpark, Cafe am See",
+                LocalDateTime.of(2026, 12, 8, 17, 40),
+                geldbeutel
+        );
+
+        Gegenstand tasche = new Gegenstand(
+                4, "Reisetasche", "Reisegepäck", "blau", "Rotes Gepäckband", "gut"
+        );
+        Fundmeldung tascheMeldung = new Fundmeldung(
+                104,
+                "Blaue Reisetasche mit roten Gepäckband",
+                "Flughafenbus, Haltestelle Zentrum",
+                LocalDateTime.of(2026, 12, 9, 8, 5),
+                tasche
+        );
+
+        List<Fundmeldung> alleFundmeldungen = new ArrayList<>();
+        alleFundmeldungen.add(meldung);
+        alleFundmeldungen.add(laptopMeldung);
+        alleFundmeldungen.add(geldbeutelMeldung);
+        alleFundmeldungen.add(tascheMeldung);
+
+        for (Fundmeldung fundmeldung : alleFundmeldungen) {
+            System.out.println(
+                    "ID " + fundmeldung.getFundmeldungId()
+                    + " | " + fundmeldung.getGegenstand().getBezeichnung()
+                    + " | " + fundmeldung.getBeschreibung()
+                    + " | Fundort: " + fundmeldung.getFundort()
+                    + " | Status: " + fundmeldung.getStatus()
+            );
+        }
+        System.out.println();
     }
 
     /**

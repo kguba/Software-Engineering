@@ -54,7 +54,7 @@ Alle Klassen liegen ohne `package`-Zeile in `src/`, damit Start über IntelliJ (
 | `MeldungStatus`, `AbholErgebnis` | neu (Enums) | technische Verbesserung, lesbare Ergebnisse |
 | `IFundmeldung`, `Fundverwaltung` | neu | Komponente Meldewesen mit bereitgestellter Schnittstelle |
 | `IStation`, `IBenachrichtigung`, `KonsolenBenachrichtigung` | neu | Komponentenschnittstellen; Benachrichtigung **simuliert** |
-| `Main` | drei Tests mit Soll/Ist-Vergleich, Exit-Code 1 bei Fehler | Auftrag Aufgabe 2 |
+| `Main` | drei Tests mit Soll/Ist-Vergleich, Exit-Code 1 bei Fehler; Demo-Ausgabe aus dem Team-Commit `6c3599b` als Methode `demoFundmeldungenAuflisten()` übernommen (Merge) | Auftrag Aufgabe 2; Arbeit des Teams erhalten |
 | `*.class` in `src/` | nicht mehr nötig (werden durch `.gitignore` ignoriert) | Kompilate gehören nach `out/` |
 
 ## 5. Fachliche Regeln – bitte im Team bestätigen
