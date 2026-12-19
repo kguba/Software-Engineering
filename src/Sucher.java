@@ -1,46 +1,37 @@
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
- * Sucher aus dem Klassendiagramm.
+ * Sucher (Verlierer) aus dem Klassendiagramm.
+ * Vererbung: Sucher ist ein Benutzer; realisiert Authentifizierbar.
  * Beziehungen: "erstellt" Verlustmeldung, "reserviert" Fundmeldung.
+ * Komponente: Benutzerverwaltung.
  */
-public class Sucher {
+public class Sucher extends Benutzer implements Authentifizierbar {
 
-    private int sucherId;
     private String vorname;
     private String nachname;
-    private String telefonnummer;
     private String email;
     private boolean ausweisVerifiziert;
 
-    private List<Verlustmeldung> verlustmeldungen;
-    private List<Fundmeldung> reservierteFundmeldungen;
+    private final List<Verlustmeldung> verlustmeldungen = new ArrayList<>();
+    private final List<Fundmeldung> reservierteFundmeldungen = new ArrayList<>();
 
     public Sucher(int sucherId, String vorname, String nachname,
                   String telefonnummer, String email, boolean ausweisVerifiziert) {
-        this.sucherId = sucherId;
+        super(sucherId, telefonnummer);
         this.vorname = vorname;
         this.nachname = nachname;
-        this.telefonnummer = telefonnummer;
         this.email = email;
         this.ausweisVerifiziert = ausweisVerifiziert;
-        this.verlustmeldungen = new ArrayList<>();
-        this.reservierteFundmeldungen = new ArrayList<>();
     }
 
-    // Demo: speichert die Stammdaten
-    public boolean registrieren(String vorname, String nachname, String email, String ausweisnummer) {
-        this.vorname = vorname;
-        this.nachname = nachname;
-        this.email = email;
-        return true;
-    }
-
-    // Demo: Anmeldung gilt als erfolgreich, wenn die E-Mail übereinstimmt
-    public boolean anmelden(String email, String passwort) {
-        return this.email != null && this.email.equals(email);
+    // SIMULATION: Anmeldung gilt als erfolgreich, wenn die E-Mail übereinstimmt
+    @Override
+    public boolean anmelden(String kennung, String geheimnis) {
+        return email != null && email.equals(kennung);
     }
 
     public Verlustmeldung verlustmeldungErstellen(String gegenstandsart, String beschreibung,
@@ -57,17 +48,25 @@ public class Sucher {
         return meldung;
     }
 
-    // Platzhalter: Suche über alle Fundmeldungen braucht noch eine zentrale Liste
+    // OFFEN: Suche läuft in diesem Ausschnitt nicht über den Sucher (siehe Protokoll)
     public List<Fundmeldung> fundmeldungenDurchsuchen(String suchbegriff, String ort) {
         throw new UnsupportedOperationException("Noch nicht umgesetzt");
     }
 
     public boolean fundReservieren(Fundmeldung fundmeldung) {
+        if (fundmeldung == null) {
+            return false;
+        }
         boolean ok = fundmeldung.reservieren(this);
         if (ok) {
             reservierteFundmeldungen.add(fundmeldung);
         }
         return ok;
+    }
+
+    // Wird von Fundmeldung aufgerufen, wenn eine Reservierung aufgehoben wird
+    void reservierungEntfernen(Fundmeldung fundmeldung) {
+        reservierteFundmeldungen.remove(fundmeldung);
     }
 
     // Demo: Kontakt funktioniert nur bei freigegebenem Kontakt
@@ -76,7 +75,7 @@ public class Sucher {
     }
 
     public int getSucherId() {
-        return sucherId;
+        return getBenutzerId();
     }
 
     public String getVorname() {
@@ -87,8 +86,8 @@ public class Sucher {
         return nachname;
     }
 
-    public String getTelefonnummer() {
-        return telefonnummer;
+    public String getName() {
+        return vorname + " " + nachname;
     }
 
     public String getEmail() {
@@ -100,10 +99,15 @@ public class Sucher {
     }
 
     public List<Verlustmeldung> getVerlustmeldungen() {
-        return verlustmeldungen;
+        return Collections.unmodifiableList(verlustmeldungen);
     }
 
     public List<Fundmeldung> getReservierteFundmeldungen() {
-        return reservierteFundmeldungen;
+        return Collections.unmodifiableList(reservierteFundmeldungen);
+    }
+
+    @Override
+    public String toString() {
+        return "Sucher " + getName();
     }
 }

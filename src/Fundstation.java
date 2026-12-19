@@ -1,21 +1,23 @@
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
  * Fundstation aus dem Klassendiagramm.
- * Beziehung: Fundstation "verwahrt" 0..* Gegenstand.
+ * Aggregation: Fundstation "verwahrt" 0..* Gegenstand.
+ * Komponente: Stationsverwaltung, stellt IStation bereit.
  */
-public class Fundstation {
+public class Fundstation implements IStation {
 
-    private int stationId;
-    private String name;
-    private String typ;
-    private String adresse;
-    private String lagerort;
-    private String oeffnungszeiten;
+    private final int stationId;
+    private final String name;
+    private final String typ;
+    private final String adresse;
+    private final String lagerort;
+    private final String oeffnungszeiten;
 
-    private List<Gegenstand> gegenstaende;
+    private final List<Gegenstand> gegenstaende = new ArrayList<>();
 
     public Fundstation(int stationId, String name, String typ,
                        String adresse, String lagerort, String oeffnungszeiten) {
@@ -25,9 +27,9 @@ public class Fundstation {
         this.adresse = adresse;
         this.lagerort = lagerort;
         this.oeffnungszeiten = oeffnungszeiten;
-        this.gegenstaende = new ArrayList<>();
     }
 
+    @Override
     public void gegenstandEinlagern(Gegenstand gegenstand) {
         if (gegenstand == null) {
             throw new IllegalArgumentException("Gegenstand darf nicht null sein.");
@@ -38,17 +40,26 @@ public class Fundstation {
         }
     }
 
+    @Override
     public void gegenstandAuslagern(Gegenstand gegenstand) {
+        if (!gegenstaende.contains(gegenstand)) {
+            throw new IllegalStateException("Gegenstand wird nicht in " + name + " verwahrt.");
+        }
         gegenstaende.remove(gegenstand);
         gegenstand.setFundstation(null);
     }
 
-    // Platzhalter: echte Entfernungsberechnung ist im Modell nicht festgelegt
+    @Override
+    public boolean verwahrt(Gegenstand gegenstand) {
+        return gegenstaende.contains(gegenstand);
+    }
+
+    // OFFEN: echte Entfernungsberechnung ist im Modell nicht festgelegt
     public double entfernungBerechnen(String standort) {
         throw new UnsupportedOperationException("Noch nicht umgesetzt");
     }
 
-    // Platzhalter: Öffnungszeiten-Prüfung ist im Modell nicht festgelegt
+    // OFFEN: Öffnungszeiten-Prüfung ist im Modell nicht festgelegt
     public boolean istGeoeffnet(LocalDateTime zeitpunkt) {
         throw new UnsupportedOperationException("Noch nicht umgesetzt");
     }
@@ -57,6 +68,7 @@ public class Fundstation {
         return stationId;
     }
 
+    @Override
     public String getName() {
         return name;
     }
@@ -78,6 +90,6 @@ public class Fundstation {
     }
 
     public List<Gegenstand> getGegenstaende() {
-        return gegenstaende;
+        return Collections.unmodifiableList(gegenstaende);
     }
 }

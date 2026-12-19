@@ -1,0 +1,113 @@
+@startuml aktivitaet-ist
+' Ist-Aktivitätsdiagramm (Reverse Engineering, Übung 6 Aufgabe 3)
+' Abgeleitet ausschließlich aus dem Java-Code in src/:
+'   Fundverwaltung.fundReservieren(...) und Fundverwaltung.gegenstandAbholen(...)
+'   sowie den aufgerufenen Methoden in Sucher, Fundmeldung, Operator, Fundstation,
+'   KonsolenBenachrichtigung.
+' Testcode (Main) ist weggelassen. Ausnahmen (IllegalArgument-/IllegalStateException)
+' sind nicht als Pfade dargestellt. Im Code gibt es in diesem Ablauf keine Schleifen.
+skinparam shadowing false
+skinparam ActivityBorderColor #333333
+skinparam ActivityBackgroundColor #FFFFFF
+skinparam swimlaneWidth same
+
+title Ist-Ablauf aus dem Code: Fundgegenstand reservieren und abholen
+
+|Fundverwaltung (Meldewesen)|
+start
+:fundReservieren(fundmeldung, sucher);
+if (fundmeldung oder sucher fehlt\noder Fundmeldung nicht aufgenommen?) then (ja)
+  :return false;
+  stop
+else (nein)
+endif
+
+|Sucher|
+:fundReservieren(fundmeldung);
+
+|Fundmeldung|
+:reservieren(sucher);
+if (sucher == null oder\nbereits reserviert?) then (ja)
+  :return false;
+elseif (Status != VEROEFFENTLICHT?) then (ja)
+  :return false;
+else (nein)
+  :reserviertVon = sucher;
+  :Status = RESERVIERT;
+  :return true;
+  |Sucher|
+  :Fundmeldung zu\nreservierteFundmeldungen hinzufügen;
+endif
+
+|Fundverwaltung (Meldewesen)|
+if (Reservierung ok?) then (nein)
+  :return false;
+  stop
+else (ja)
+  :Fundstation des Gegenstands ermitteln\n(Name oder "noch keiner Fundstation");
+  |KonsolenBenachrichtigung|
+  :nachrichtSenden(Sucher, "Reservierung bestätigt ...")
+  <<SIMULATION: Konsolenausgabe>>;
+  |Fundverwaltung (Meldewesen)|
+  :return true;
+endif
+
+note right
+  Reservieren und Abholen sind zwei getrennte
+  Aufrufe von IFundmeldung. Die Verbindung
+  stellt der Aufrufer her (in der Demo: Main).
+end note
+
+:gegenstandAbholen(fundmeldung, sucher, operator,\nausweisnummer, eigentumsangaben);
+if (fundmeldung oder operator fehlt oder\nnicht für diesen Sucher reserviert?) then (ja)
+  :return ABGELEHNT_NICHT_RESERVIERT;
+  stop
+else (nein)
+endif
+
+|Operator|
+:identitaetPruefen(sucher, ausweisnummer)
+<<SIMULATION: Ausweisnummer nicht leer>>;
+:eigentumPruefen(fundmeldung, eigentumsangaben)
+<<SIMULATION: Angaben nicht leer>>;
+
+|Fundverwaltung (Meldewesen)|
+if (Identität und Eigentum nachgewiesen?) then (nein)
+  |Fundmeldung|
+  :reservierungAufheben();
+  |Sucher|
+  :reservierungEntfernen(fundmeldung);
+  |Fundmeldung|
+  :reserviertVon = null;
+  :Status = VEROEFFENTLICHT;
+  |KonsolenBenachrichtigung|
+  :nachrichtSenden(Sucher, "Abholung abgelehnt ...")
+  <<SIMULATION: Konsolenausgabe>>;
+  |Fundverwaltung (Meldewesen)|
+  :return ABGELEHNT_NACHWEIS_FEHLT;
+  stop
+else (ja)
+  |Operator|
+  :gegenstandAusgeben(fundmeldung, sucher);
+  |Fundstation|
+  :gegenstandAuslagern(gegenstand)\n(aus Liste entfernen, Fundstation = null);
+  |Fundmeldung|
+  :alsAbgeholtMarkieren()\nStatus = ABGEHOLT;
+  |Operator|
+  :vorgangArchivieren(fundmeldung);
+  |Fundmeldung|
+  :archivieren()\nStatus = ARCHIVIERT;
+  |Sucher|
+  :reservierungEntfernen(fundmeldung);
+  |Fundverwaltung (Meldewesen)|
+  :return ABGEHOLT;
+  stop
+endif
+
+legend bottom
+  Offen / nicht im Ablauf implementiert (nur Hinweis):
+  Suche nach Fundmeldungen, Treffersuche, Abgabeorte, Öffnungszeiten,
+  Gebühr bei Ausgabe, Dankeschön an den Finder, Persistenz.
+  SIMULATION = im Code ausdrücklich als Simulation gekennzeichnet.
+endlegend
+@enduml

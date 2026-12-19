@@ -1,57 +1,48 @@
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
  * Fundmeldung aus dem Klassendiagramm.
- * Zentrale Beziehung in der Demo: "beschreibt" genau 1 Gegenstand.
+ * Vererbung: Fundmeldung ist eine Meldung; realisiert Archivierbar.
+ * Komposition: "beschreibt" genau 1 Gegenstand.
+ * Komponente: Meldewesen.
  */
-public class Fundmeldung {
+public final class Fundmeldung extends Meldung implements Archivierbar {
 
-    private int fundmeldungId;
-    private String beschreibung;
-    private String fundort;
-    private LocalDateTime fundzeit;   // DateTime -> LocalDateTime
-    private List<String> fotoUrls;
+    private final String fundort;
+    private final LocalDateTime fundzeit;
     private boolean kontaktfreigabe;
-    private String status;
-    private LocalDateTime erstelltAm;
+    private final LocalDateTime erstelltAm;
 
     // Assoziationen aus dem Diagramm
-    private Gegenstand gegenstand;                 // beschreibt (1)
+    private final Gegenstand gegenstand;           // beschreibt (1, Komposition)
     private Finder finder;                         // erstellt von (0..1)
     private Operator operator;                     // erfasst / bearbeitet von (0..1)
     private Sucher reserviertVon;                  // reserviert (0..1)
-    private List<Verlustmeldung> passendeVerlustmeldungen; // passt zu (0..*)
+    private final List<Verlustmeldung> passendeVerlustmeldungen = new ArrayList<>(); // passt zu (0..*)
 
     public Fundmeldung(int fundmeldungId, String beschreibung, String fundort,
                        LocalDateTime fundzeit, Gegenstand gegenstand) {
+        super(fundmeldungId, beschreibung);
         if (gegenstand == null) {
             throw new IllegalArgumentException("Eine Fundmeldung braucht genau einen Gegenstand.");
         }
         if (gegenstand.getFundmeldung() != null) {
             throw new IllegalArgumentException("Der Gegenstand ist bereits einer Fundmeldung zugeordnet.");
         }
-        this.fundmeldungId = fundmeldungId;
-        this.beschreibung = beschreibung;
         this.fundort = fundort;
         this.fundzeit = fundzeit;
-        this.fotoUrls = new ArrayList<>();
         this.kontaktfreigabe = false;
-        this.status = "ERSTELLT"; // Demo-Startwert
         this.erstelltAm = LocalDateTime.now();
         this.gegenstand = gegenstand;
-        this.passendeVerlustmeldungen = new ArrayList<>();
         gegenstand.setFundmeldung(this);
-    }
-
-    public void fotoHochladen(String fotoUrl) {
-        fotoUrls.add(fotoUrl);
     }
 
     // Demo: setzt nur den Status
     public boolean veroeffentlichen() {
-        status = "VEROEFFENTLICHT";
+        statusAendern(MeldungStatus.VEROEFFENTLICHT);
         return true;
     }
 
@@ -59,34 +50,61 @@ public class Fundmeldung {
         this.kontaktfreigabe = freigabe;
     }
 
-    // Demo: Reservierung nur, wenn noch niemand reserviert hat
+    /**
+     * Reservierung durch einen Sucher.
+     * Regel (bisher): nur, wenn noch niemand reserviert hat.
+     * Regel (neu, aus dem Zustandsdiagramm Übung 3 abgeleitet, vom Team zu bestätigen):
+     * nur veröffentlichte Fundmeldungen können reserviert werden.
+     */
     public boolean reservieren(Sucher sucher) {
-        if (sucher == null) {
+        if (sucher == null || reserviertVon != null) {
             return false;
         }
-        if (reserviertVon != null) {
+        if (getStatus() != MeldungStatus.VEROEFFENTLICHT) {
             return false;
         }
         this.reserviertVon = sucher;
-        this.status = "RESERVIERT";
+        statusAendern(MeldungStatus.RESERVIERT);
         return true;
     }
 
-    public void statusAendern(String neuerStatus) {
-        this.status = neuerStatus;
+    /**
+     * Fehlerfall der Abholung: Reservierung wird aufgehoben,
+     * die Fundmeldung ist wieder veröffentlicht.
+     */
+    void reservierungAufheben() {
+        if (reserviertVon != null) {
+            reserviertVon.reservierungEntfernen(this);
+            reserviertVon = null;
+        }
+        statusAendern(MeldungStatus.VEROEFFENTLICHT);
     }
 
+    void abgabeRegistrieren() {
+        statusAendern(MeldungStatus.ABGEGEBEN);
+    }
+
+    void alsAbgeholtMarkieren() {
+        statusAendern(MeldungStatus.ABGEHOLT);
+    }
+
+    @Override
     public void archivieren() {
-        status = "ARCHIVIERT";
+        statusAendern(MeldungStatus.ARCHIVIERT);
     }
 
+    @Override
     public void loeschen() {
-        status = "GELOESCHT";
+        statusAendern(MeldungStatus.GELOESCHT);
     }
 
-    // Platzhalter: Ablauffrist ist im Modell nicht festgelegt
+    // OFFEN: Ablauffrist ist im Modell nicht festgelegt
     public boolean istAbgelaufen() {
         throw new UnsupportedOperationException("Noch nicht umgesetzt");
+    }
+
+    public boolean istReserviertVon(Sucher sucher) {
+        return reserviertVon != null && reserviertVon == sucher;
     }
 
     void setFinder(Finder finder) {
@@ -104,11 +122,7 @@ public class Fundmeldung {
     }
 
     public int getFundmeldungId() {
-        return fundmeldungId;
-    }
-
-    public String getBeschreibung() {
-        return beschreibung;
+        return getMeldungId();
     }
 
     public String getFundort() {
@@ -119,16 +133,8 @@ public class Fundmeldung {
         return fundzeit;
     }
 
-    public List<String> getFotoUrls() {
-        return fotoUrls;
-    }
-
     public boolean isKontaktfreigabe() {
         return kontaktfreigabe;
-    }
-
-    public String getStatus() {
-        return status;
     }
 
     public LocalDateTime getErstelltAm() {
@@ -152,6 +158,6 @@ public class Fundmeldung {
     }
 
     public List<Verlustmeldung> getPassendeVerlustmeldungen() {
-        return passendeVerlustmeldungen;
+        return Collections.unmodifiableList(passendeVerlustmeldungen);
     }
 }

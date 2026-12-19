@@ -1,36 +1,30 @@
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
  * Finder aus dem Klassendiagramm.
+ * Vererbung: Finder ist ein Benutzer; realisiert Authentifizierbar.
  * Beziehung: Finder "erstellt" 0..* Fundmeldung.
+ * Komponente: Benutzerverwaltung.
  */
-public class Finder {
+public class Finder extends Benutzer implements Authentifizierbar {
 
-    private int finderId;
-    private String telefonnummer;
-    private boolean anonym;
+    private final boolean anonym;
 
     // Assoziation "erstellt"
-    private List<Fundmeldung> fundmeldungen;
+    private final List<Fundmeldung> fundmeldungen = new ArrayList<>();
 
     public Finder(int finderId, String telefonnummer, boolean anonym) {
-        this.finderId = finderId;
-        this.telefonnummer = telefonnummer;
+        super(finderId, telefonnummer);
         this.anonym = anonym;
-        this.fundmeldungen = new ArrayList<>();
     }
 
-    // Demo: speichert nur die Telefonnummer
-    public boolean registrieren(String telefonnummer) {
-        this.telefonnummer = telefonnummer;
-        return true;
-    }
-
-    // Demo: Anmeldung gilt als erfolgreich, wenn die Nummer übereinstimmt
-    public boolean anmelden(String telefonnummer, String code) {
-        return this.telefonnummer != null && this.telefonnummer.equals(telefonnummer);
+    // SIMULATION: Anmeldung gilt als erfolgreich, wenn die Telefonnummer übereinstimmt
+    @Override
+    public boolean anmelden(String kennung, String geheimnis) {
+        return getTelefonnummer() != null && getTelefonnummer().equals(kennung);
     }
 
     public Fundmeldung fundmeldungErstellen(String beschreibung, String fundort,
@@ -47,22 +41,18 @@ public class Finder {
         return meldung;
     }
 
-    // Platzhalter: Suche nach Abgabeorten ist noch nicht umgesetzt
+    // OFFEN: Suche nach Abgabeorten (F030) ist nicht Teil dieses Ausschnitts
     public List<Fundstation> abgabeorteAnzeigen(String standort) {
         throw new UnsupportedOperationException("Noch nicht umgesetzt");
     }
 
     // Demo: Gegenstand wird in der Station eingelagert
-    public void fundmeldungAbgeben(Fundmeldung fundmeldung, Fundstation station) {
+    public void fundmeldungAbgeben(Fundmeldung fundmeldung, IStation station) {
         station.gegenstandEinlagern(fundmeldung.getGegenstand());
     }
 
     public int getFinderId() {
-        return finderId;
-    }
-
-    public String getTelefonnummer() {
-        return telefonnummer;
+        return getBenutzerId();
     }
 
     public boolean isAnonym() {
@@ -70,6 +60,6 @@ public class Finder {
     }
 
     public List<Fundmeldung> getFundmeldungen() {
-        return fundmeldungen;
+        return Collections.unmodifiableList(fundmeldungen);
     }
 }

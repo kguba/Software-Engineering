@@ -1,31 +1,37 @@
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
  * Operator aus dem Klassendiagramm.
+ * Realisiert Authentifizierbar, erbt bewusst nicht von Benutzer (Review R1, Übung 5).
  * Beziehungen: "erfasst / bearbeitet" Fundmeldung, "arbeitet in" 1 Fundstation.
+ * Komponente: Benutzerverwaltung.
  */
-public class Operator {
+public class Operator implements Authentifizierbar {
 
-    private int operatorId;
-    private String name;
-    private String dienstgrad;
+    private final int operatorId;
+    private final String name;
+    private final String dienstgrad;
 
-    private Fundstation fundstation;
-    private List<Fundmeldung> bearbeiteteFundmeldungen;
+    private final Fundstation fundstation;
+    private final List<Fundmeldung> bearbeiteteFundmeldungen = new ArrayList<>();
 
     public Operator(int operatorId, String name, String dienstgrad, Fundstation fundstation) {
+        if (fundstation == null) {
+            throw new IllegalArgumentException("Ein Operator arbeitet in genau einer Fundstation.");
+        }
         this.operatorId = operatorId;
         this.name = name;
         this.dienstgrad = dienstgrad;
         this.fundstation = fundstation;
-        this.bearbeiteteFundmeldungen = new ArrayList<>();
     }
 
-    // Demo: Anmeldung gilt als erfolgreich, wenn der Name übereinstimmt
-    public boolean anmelden(String benutzername, String passwort) {
-        return this.name != null && this.name.equals(benutzername);
+    // SIMULATION: Anmeldung gilt als erfolgreich, wenn der Name übereinstimmt
+    @Override
+    public boolean anmelden(String kennung, String geheimnis) {
+        return name != null && name.equals(kennung);
     }
 
     public Fundmeldung fundmeldungErfassen(String beschreibung, String fundort,
@@ -45,23 +51,31 @@ public class Operator {
     // Demo: Gegenstand wird an der eigenen Station eingelagert
     public void fundgegenstandAnnehmen(Gegenstand gegenstand, Fundmeldung fundmeldung) {
         fundstation.gegenstandEinlagern(gegenstand);
-        fundmeldung.statusAendern("ABGEGEBEN");
+        fundmeldung.abgabeRegistrieren();
     }
 
-    // Demo: Ausweis muss vorhanden sein
+    // SIMULATION (Regel unverändert aus Übung 4): Ausweisnummer muss angegeben sein
     public boolean identitaetPruefen(Sucher sucher, String ausweisnummer) {
-        return ausweisnummer != null && !ausweisnummer.isEmpty();
+        return sucher != null && ausweisnummer != null && !ausweisnummer.isBlank();
     }
 
-    // Demo: Angaben dürfen nicht leer sein
+    // SIMULATION (Regel unverändert aus Übung 4): Eigentumsangaben dürfen nicht leer sein
     public boolean eigentumPruefen(Fundmeldung fundmeldung, String angaben) {
-        return angaben != null && !angaben.isEmpty();
+        return fundmeldung != null && angaben != null && !angaben.isBlank();
     }
 
-    // Demo: Gegenstand wird ausgelagert und Meldung archiviert
+    /**
+     * Übergabe an den Sucher: Gegenstand wird aus der Station ausgelagert,
+     * die Fundmeldung wird als abgeholt markiert.
+     * Änderung: archiviert nicht mehr selbst, das übernimmt vorgangArchivieren().
+     */
     public void gegenstandAusgeben(Fundmeldung fundmeldung, Sucher sucher) {
-        fundstation.gegenstandAuslagern(fundmeldung.getGegenstand());
-        fundmeldung.archivieren();
+        Gegenstand gegenstand = fundmeldung.getGegenstand();
+        if (!fundstation.verwahrt(gegenstand)) {
+            throw new IllegalStateException("Gegenstand liegt nicht in der Station des Operators.");
+        }
+        fundstation.gegenstandAuslagern(gegenstand);
+        fundmeldung.alsAbgeholtMarkieren();
     }
 
     public void vorgangArchivieren(Fundmeldung fundmeldung) {
@@ -85,6 +99,6 @@ public class Operator {
     }
 
     public List<Fundmeldung> getBearbeiteteFundmeldungen() {
-        return bearbeiteteFundmeldungen;
+        return Collections.unmodifiableList(bearbeiteteFundmeldungen);
     }
 }

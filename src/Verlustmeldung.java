@@ -1,58 +1,47 @@
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
  * Verlustmeldung aus dem Klassendiagramm.
+ * Vererbung: Verlustmeldung ist eine Meldung; realisiert Archivierbar.
  * Beziehungen: gehört zu 1 Sucher, "passt zu" 0..* Fundmeldung.
+ * Komponente: Meldewesen.
  */
-public class Verlustmeldung {
+public class Verlustmeldung extends Meldung implements Archivierbar {
 
-    private int verlustmeldungId;
     private String gegenstandsart;
-    private String beschreibung;
     private String verlustort;
-    private LocalDateTime verlustzeit; // DateTime -> LocalDateTime (wie bei Fundmeldung)
-    private List<String> fotoUrls;
-    private String status;
+    private LocalDateTime verlustzeit;
 
-    private Sucher sucher;
-    private List<Fundmeldung> passendeFundmeldungen;
+    private final Sucher sucher;
+    private final List<Fundmeldung> passendeFundmeldungen = new ArrayList<>();
 
     public Verlustmeldung(int verlustmeldungId, String gegenstandsart, String beschreibung,
                           String verlustort, LocalDateTime verlustzeit, Sucher sucher) {
+        super(verlustmeldungId, beschreibung);
         if (sucher == null) {
             throw new IllegalArgumentException("Eine Verlustmeldung braucht genau einen Sucher.");
         }
-        this.verlustmeldungId = verlustmeldungId;
         this.gegenstandsart = gegenstandsart;
-        this.beschreibung = beschreibung;
         this.verlustort = verlustort;
         this.verlustzeit = verlustzeit;
-        this.fotoUrls = new ArrayList<>();
-        this.status = "ERSTELLT"; // Demo-Startwert
         this.sucher = sucher;
-        this.passendeFundmeldungen = new ArrayList<>();
     }
 
-    public void bearbeiten(String gegenstandsart, String beschreibung,
-                           String verlustort, LocalDateTime verlustzeit) {
-        this.gegenstandsart = gegenstandsart;
-        this.beschreibung = beschreibung;
+    // Klassendiagramm Übung 5: bearbeiten(beschreibung, verlustort); Beschreibung bleibt hier unveränderlich
+    public void bearbeiten(String verlustort, LocalDateTime verlustzeit) {
         this.verlustort = verlustort;
         this.verlustzeit = verlustzeit;
     }
 
-    public void fotoHochladen(String fotoUrl) {
-        fotoUrls.add(fotoUrl);
-    }
-
-    // Platzhalter: Treffersuche über alle Fundmeldungen ist noch nicht umgesetzt
+    // OFFEN: Treffersuche über alle Fundmeldungen ist nicht Teil dieses Ausschnitts
     public List<Fundmeldung> trefferSuchen() {
         throw new UnsupportedOperationException("Noch nicht umgesetzt");
     }
 
-    // Demo: speichert die Zuordnung "passt zu"
+    // Demo: speichert die Zuordnung "passt zu" (Assoziationsklasse Abgleich zurückgestellt)
     public boolean mitFundAbgleichen(Fundmeldung fundmeldung) {
         if (fundmeldung == null) {
             return false;
@@ -61,28 +50,26 @@ public class Verlustmeldung {
             passendeFundmeldungen.add(fundmeldung);
             fundmeldung.passendeVerlustmeldungHinzufuegen(this);
         }
-        status = "ABGEGLICHEN";
+        statusAendern(MeldungStatus.ABGEGLICHEN);
         return true;
     }
 
+    @Override
     public void archivieren() {
-        status = "ARCHIVIERT";
+        statusAendern(MeldungStatus.ARCHIVIERT);
     }
 
+    @Override
     public void loeschen() {
-        status = "GELOESCHT";
+        statusAendern(MeldungStatus.GELOESCHT);
     }
 
     public int getVerlustmeldungId() {
-        return verlustmeldungId;
+        return getMeldungId();
     }
 
     public String getGegenstandsart() {
         return gegenstandsart;
-    }
-
-    public String getBeschreibung() {
-        return beschreibung;
     }
 
     public String getVerlustort() {
@@ -93,19 +80,11 @@ public class Verlustmeldung {
         return verlustzeit;
     }
 
-    public List<String> getFotoUrls() {
-        return fotoUrls;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
     public Sucher getSucher() {
         return sucher;
     }
 
     public List<Fundmeldung> getPassendeFundmeldungen() {
-        return passendeFundmeldungen;
+        return Collections.unmodifiableList(passendeFundmeldungen);
     }
 }

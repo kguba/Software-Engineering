@@ -1,13 +1,15 @@
 /**
  * Gegenstand aus dem Klassendiagramm.
- * Beziehungen: gehört zu 1 Fundmeldung, wird von 0..1 Fundstation verwahrt.
+ * Beziehungen: Teil genau 1 Fundmeldung (Komposition),
+ * wird von 0..1 Fundstation verwahrt (Aggregation).
+ * Komponente: Meldewesen.
  */
 public class Gegenstand {
 
-    private int gegenstandId;
-    private String bezeichnung;
-    private String kategorie;
-    private String farbe;
+    private final int gegenstandId;
+    private final String bezeichnung;
+    private final String kategorie;
+    private final String farbe;
     private String kennzeichnung;
     private String zustand;
 
