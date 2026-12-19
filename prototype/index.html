@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Found – Klick-Prototyp R1 „Schlüssel zurück“</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --ink: #1d2433;
+    --muted: #5b6372;
+    --line: #d9d3c7;
+    --card: #ffffff;
+    --brand: #0f5c4d;
+    --brand-soft: #e3f0ec;
+    --accent: #c2410c;
+    --warn-soft: #fdf0e6;
+    --ok: #166534;
+    --ok-soft: #e8f5ec;
+    --finder: #2f7d4f;
+    --sucher: #8a6a00;
+    --operator: #b4232c;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.45;
+    color: var(--ink);
+    background: var(--bg);
+  }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  header.top {
+    display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap;
+    padding: 18px 28px 10px;
+  }
+  header.top h1 { font-size: 1.35rem; margin: 0; letter-spacing: -0.01em; }
+  header.top p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+  .badge-sim {
+    display: inline-block; font-size: 0.75rem; font-weight: 600;
+    background: var(--warn-soft); color: var(--accent);
+    border: 1px solid #f3c9a8; border-radius: 999px; padding: 2px 10px;
+  }
+  main.layout {
+    display: grid;
+    grid-template-columns: 300px 400px 1fr;
+    gap: 24px;
+    padding: 8px 28px 32px;
+    align-items: start;
+  }
+  @media (max-width: 1100px) { main.layout { grid-template-columns: 1fr; } }
+
+  /* Szenario-Leiste */
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+  .panel h2 { font-size: 1rem; margin: 0 0 4px; }
+  .panel .sub { color: var(--muted); font-size: 0.85rem; margin: 0 0 14px; }
+  ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; }
+  ol.steps button {
+    width: 100%; text-align: left; border: 1px solid transparent; background: none;
+    border-radius: 10px; padding: 9px 10px 9px 40px; position: relative;
+    font: inherit; font-size: 0.9rem; color: var(--ink); cursor: pointer;
+  }
+  ol.steps button::before {
+    content: counter(s); position: absolute; left: 10px; top: 9px;
+    width: 22px; height: 22px; border-radius: 50%; font-size: 0.78rem; font-weight: 700;
+    display: grid; place-items: center; background: #eee9df; color: var(--muted);
+  }
+  ol.steps button:hover { background: #f7f4ee; }
+  ol.steps button.current { border-color: var(--brand); background: var(--brand-soft); }
+  ol.steps button.done::before { background: var(--brand); color: #fff; content: "✓"; }
+  ol.steps .role { display: block; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .r-finder { color: var(--finder); } .r-sucher { color: var(--sucher); } .r-operator { color: var(--operator); }
+  ol.steps .ids { display: block; color: var(--muted); font-size: 0.75rem; }
+  .reset { margin-top: 14px; }
+
+  /* Telefon */
+  .phone-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .roles { display: flex; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 4px; }
+  .roles button {
+    border: 0; background: none; font: inherit; font-size: 0.85rem; font-weight: 600;
+    padding: 7px 14px; border-radius: 999px; cursor: pointer; color: var(--muted);
+  }
+  .roles button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .phone {
+    width: 380px; min-height: 720px; background: #fff; border: 10px solid var(--ink);
+    border-radius: 38px; overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 18px 40px rgba(29,36,51,0.18);
+  }
+  .appbar {
+    padding: 16px 18px 12px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .appbar .logo {
+    width: 30px; height: 30px; border-radius: 8px; background: var(--brand); color: #fff;
+    display: grid; place-items: center; font-weight: 800; font-size: 0.95rem;
+  }
+  .appbar .title { font-weight: 700; }
+  .appbar .who { margin-left: auto; font-size: 0.78rem; color: var(--muted); text-align: right; }
+  .screen { padding: 18px; flex: 1; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+  .screen h2 { font-size: 1.2rem; margin: 0; }
+  .screen p { margin: 0; }
+  .hint { color: var(--muted); font-size: 0.88rem; }
+  .bigchoice {
+    display: block; width: 100%; text-align: left; border: 1px solid var(--line); border-radius: var(--radius);
+    background: #fbfaf7; padding: 16px; font: inherit; cursor: pointer;
+  }
+  .bigchoice strong { display: block; font-size: 1.05rem; }
+  .bigchoice:hover { border-color: var(--brand); }
+  label { font-size: 0.85rem; font-weight: 600; display: block; margin-bottom: 4px; }
+  input[type=text], input[type=tel], input[type=datetime-local], input[type=search], textarea, select {
+    width: 100%; font: inherit; padding: 10px 12px; border: 1px solid #b9b2a5; border-radius: 10px; background: #fff; color: var(--ink);
+  }
+  textarea { min-height: 70px; resize: vertical; }
+  .field { display: flex; flex-direction: column; }
+  .req { color: var(--accent); }
+  .btn {
+    font: inherit; font-weight: 600; border-radius: 10px; padding: 11px 16px; cursor: pointer;
+    border: 1px solid var(--brand); background: var(--brand); color: #fff;
+  }
+  .btn.secondary { background: #fff; color: var(--brand); }
+  .btn.danger { background: #fff; color: var(--operator); border-color: var(--operator); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .error { color: #9f1d1d; background: #fdecec; border-radius: 10px; padding: 8px 12px; font-size: 0.88rem; }
+  .card {
+    border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; background: #fff;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .card .meta { color: var(--muted); font-size: 0.82rem; }
+  .card button.linklike { align-self: flex-start; }
+  .photos { display: flex; gap: 8px; }
+  .photo {
+    width: 72px; height: 72px; border-radius: 10px; background: repeating-linear-gradient(45deg, #e9e4d9, #e9e4d9 8px, #f3efe7 8px, #f3efe7 16px);
+    display: grid; place-items: center; font-size: 0.7rem; color: var(--muted); border: 1px solid var(--line);
+  }
+  .status {
+    display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em;
+    padding: 2px 8px; border-radius: 999px; background: #eee9df; color: var(--muted); align-self: flex-start;
+  }
+  .status.VEROEFFENTLICHT { background: var(--brand-soft); color: var(--brand); }
+  .status.RESERVIERT { background: #fff4c2; color: #7a5d00; }
+  .status.ZUR_ABHOLUNG_BEREIT { background: #dbeafe; color: #1e40af; }
+  .status.ARCHIVIERT { background: #e5e7eb; color: #374151; }
+  .notice { border-radius: 10px; padding: 10px 12px; font-size: 0.9rem; }
+  .notice.ok { background: var(--ok-soft); color: var(--ok); }
+  .notice.info { background: var(--brand-soft); color: var(--brand); }
+  .notice.warn { background: var(--warn-soft); color: var(--accent); }
+  .back { align-self: flex-start; background: none; border: 0; font: inherit; color: var(--brand); cursor: pointer; padding: 0; font-weight: 600; }
+
+  /* Rechte Spalte */
+  .side { display: flex; flex-direction: column; gap: 16px; }
+  .inbox { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .inbox li { border-left: 3px solid var(--brand); padding: 6px 10px; background: #fbfaf7; font-size: 0.86rem; }
+  .inbox li .to { font-weight: 700; }
+  table.data { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  table.data th, table.data td { text-align: left; padding: 6px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.data th { color: var(--muted); font-weight: 600; }
+  .scope { font-size: 0.84rem; color: var(--muted); margin: 0; padding-left: 18px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>Found – Klick-Prototyp R1 „Schlüssel zurück“</h1>
+  <p>Fundbüro-App der Stadt München · Release R1 (PB-01 bis PB-05, PB-07, PB-08)</p>
+  <span class="badge-sim">Simulation mit Beispieldaten – kein Backend</span>
+</header>
+
+<main class="layout">
+
+  <!-- Szenario -->
+  <nav class="panel" aria-labelledby="szenario-h">
+    <h2 id="szenario-h">Szenario R1</h2>
+    <p class="sub">Marianne findet einen Schlüssel, Steffen bekommt ihn zurück. Klicke einen Schritt an oder folge dem Ablauf in der App.</p>
+    <ol class="steps" id="steps"></ol>
+    <button class="btn secondary reset" id="reset">Szenario zurücksetzen</button>
+  </nav>
+
+  <!-- App -->
+  <section class="phone-wrap" aria-label="App-Ansicht">
+    <div class="roles" role="group" aria-label="Rolle wählen">
+      <button data-role="finder">Finder</button>
+      <button data-role="sucher">Sucher</button>
+      <button data-role="operator">Operator</button>
+    </div>
+    <div class="phone">
+      <div class="appbar">
+        <div class="logo" aria-hidden="true">F</div>
+        <div class="title">Found</div>
+        <div class="who" id="who"></div>
+      </div>
+      <div class="screen" id="screen" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- Seitenleiste -->
+  <aside class="side">
+    <section class="panel" aria-labelledby="inbox-h">
+      <h2 id="inbox-h">Benachrichtigungen</h2>
+      <p class="sub">Simulierter Benachrichtigungsdienst (SMS / E-Mail)</p>
+      <ul class="inbox" id="inbox" aria-live="polite"></ul>
+    </section>
+    <section class="panel" aria-labelledby="data-h">
+      <h2 id="data-h">Fundmeldungen (Beispieldaten)</h2>
+      <p class="sub">Zeigt den simulierten Systemzustand zur Kontrolle</p>
+      <table class="data">
+        <thead><tr><th>ID</th><th>Gegenstand</th><th>Status</th><th>Ort</th></tr></thead>
+        <tbody id="datarows"></tbody>
+      </table>
+    </section>
+    <section class="panel" aria-labelledby="scope-h">
+      <h2 id="scope-h">Nicht in R1</h2>
+      <ul class="scope">
+        <li>Registrierung mit Verifizierungscode (PB-12, R2)</li>
+        <li>Kontaktfreigabe und Finder-Benachrichtigung (PB-10, R2)</li>
+        <li>Filter nach Ort und Zeitraum (PB-09, R2)</li>
+        <li>Abgabeort-Vorschlag (PB-11), Gebühr (PB-15), Gutschein (PB-16) – R3</li>
+      </ul>
+    </section>
+  </aside>
+</main>
+
+<script>
+/* ===== Beispieldaten (Simulation) ===== */
+const STATIONEN = ["Polizeistation Pasing", "Bürgerbüro Laim"];
+const PERSONEN = {
+  finder: "Marianne (Finderin)",
+  sucher: "Steffen Muster (Sucher)",
+  operator: "Franz · Polizeistation Pasing"
+};
+let state, ui;
+
+function initialState() {
+  return {
+    nextId: 105,
+    meldungen: [
+      { id: 102, bez: "Laptop", beschreibung: "Schwarzer Laptop in einer grauen Hülle", fundort: "Hauptbahnhof, Gleis 7", fundzeit: "08.12.2026, 09:15", fotos: 2, status: "VEROEFFENTLICHT", station: "Bürgerbüro Laim", reserviertVon: null },
+      { id: 103, bez: "Geldbeutel", beschreibung: "Brauner Geldbeutel mit Ausweisfach", fundort: "Stadtpark, Café am See", fundzeit: "08.12.2026, 17:40", fotos: 1, status: "VEROEFFENTLICHT", station: "Polizeistation Pasing", reserviertVon: null },
+      { id: 104, bez: "Reisetasche", beschreibung: "Blaue Reisetasche mit rotem Gepäckband", fundort: "Flughafenbus, Haltestelle Zentrum", fundzeit: "09.12.2026, 08:05", fotos: 3, status: "VEROEFFENTLICHT", station: "Polizeistation Pasing", reserviertVon: null }
+    ],
+    inbox: [],
+    done: new Set()
+  };
+}
+function initialUi() {
+  return { role: "finder", view: { finder: "start", sucher: "start", operator: "start" }, ctx: {} };
+}
+
+/* ===== Szenario-Schritte ===== */
+const STEPS = [
+  { key: "melden",   role: "finder",   view: "melden",     label: "Fund mit Fotos melden und veröffentlichen", ids: "PB-05, PB-07 · S1 · F010, F020, N040" },
+  { key: "abgabe",   role: "operator", view: "start",      label: "Abgabe an der Dienststelle registrieren",    ids: "PB-08 · S1, S3 · F040" },
+  { key: "suchen",   role: "sucher",   view: "suche",      label: "Per Stichwort suchen",                       ids: "PB-01 · S2 · UC #01" },
+  { key: "reserv",   role: "sucher",   view: "suche",      label: "Fundgegenstand reservieren",                 ids: "PB-02 · S2 · UC #03" },
+  { key: "zusage",   role: "operator", view: "start",      label: "Zusage erteilen oder ablehnen",              ids: "PB-03 · S2 · UC #03" },
+  { key: "abholdat", role: "sucher",   view: "meine",      label: "Abholdaten ansehen",                         ids: "PB-03 · S2" },
+  { key: "abholung", role: "operator", view: "start",      label: "Identität/Eigentum prüfen und übergeben",    ids: "PB-04 · S2, S3 · UC #03" }
+];
+
+/* ===== Hilfen ===== */
+const $ = (sel) => document.querySelector(sel);
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function statusLabel(s) {
+  return { ERSTELLT: "Erstellt", VEROEFFENTLICHT: "Veröffentlicht", RESERVIERT: "Reserviert", ZUR_ABHOLUNG_BEREIT: "Zur Abholung bereit", ARCHIVIERT: "Archiviert" }[s] || s;
+}
+function notify(to, text) { state.inbox.unshift({ to, text }); }
+function mark(key) { state.done.add(key); }
+function go(role, view, ctx) {
+  ui.role = role;
+  ui.view[role] = view;
+  if (ctx) ui.ctx = Object.assign({}, ui.ctx, ctx);
+  render();
+  $("#screen").focus?.();
+}
+function photos(n) { return '<div class="photos">' + Array.from({ length: n }, (_, i) => `<div class="photo">Foto ${i + 1}</div>`).join("") + "</div>"; }
+function meldungCard(m, actions) {
+  return `<article class="card">
+    <span class="status ${m.status}">${statusLabel(m.status)}</span>
+    <strong>${esc(m.bez)}</strong>
+    <span>${esc(m.beschreibung)}</span>
+    <span class="meta">Fundort: ${esc(m.fundort)} · ${esc(m.fundzeit)}</span>
+    <span class="meta">${m.station ? "Verwahrt: " + esc(m.station) : "Noch nicht an einer Dienststelle abgegeben"}</span>
+    ${photos(m.fotos)}
+    ${actions || ""}
+  </article>`;
+}
+
+/* ===== Ansichten Finder ===== */
+const FINDER = {
+  start() {
+    return `<h2>Hallo!</h2>
+      <p class="hint">Was möchtest du tun?</p>
+      <button class="bigchoice" data-go="melden"><strong>Ich habe etwas gefunden</strong>Fund melden und Foto hochladen</button>
+      <button class="bigchoice" data-switch="sucher"><strong>Ich suche etwas</strong>Zur Suche wechseln</button>`;
+  },
+  melden() {
+    const c = ui.ctx.form || { fotos: 0 };
+    return `<button class="back" data-go="start">← Zurück</button>
+      <h2>Fund melden</h2>
+      <p class="hint">Felder mit <span class="req">*</span> sind Pflicht. Als persönliche Angabe genügt deine Telefonnummer.</p>
+      ${ui.ctx.err ? `<p class="error" role="alert">${esc(ui.ctx.err)}</p>` : ""}
+      <div class="field"><label for="f-bez">Gegenstand <span class="req">*</span></label><input id="f-bez" type="text" value="${esc(c.bez || "Schlüsselbund")}"></div>
+      <div class="field"><label for="f-beschr">Beschreibung <span class="req">*</span></label><textarea id="f-beschr">${esc(c.beschreibung || "Drei Schlüssel an einem silbernen Ring, Anhänger M.K.")}</textarea></div>
+      <div class="field"><label for="f-ort">Fundort <span class="req">*</span></label><input id="f-ort" type="text" value="${esc(c.fundort || "S3 Richtung Pasing")}"></div>
+      <div class="field"><label for="f-zeit">Fundzeit <span class="req">*</span></label><input id="f-zeit" type="text" value="${esc(c.fundzeit || "17.11.2026, 07:45")}"></div>
+      <div class="field"><label for="f-tel">Telefonnummer <span class="req">*</span></label><input id="f-tel" type="tel" value="${esc(c.tel || "0151 123456")}">
+        <span class="hint">Simuliert: Verifizierung per Code folgt in R2.</span></div>
+      <div class="field"><label>Fotos (1–3)</label>
+        ${photos(c.fotos)}
+        <div class="row" style="margin-top:8px">
+          <button class="btn secondary" data-act="foto" ${c.fotos >= 3 ? "disabled" : ""}>+ Foto aufnehmen (simuliert)</button>
+        </div>
+      </div>
+      <button class="btn" data-act="veroeffentlichen">Fundmeldung veröffentlichen</button>`;
+  },
+  fertig() {
+    const m = state.meldungen.find(x => x.id === ui.ctx.neueId);
+    return `<div class="notice ok">Deine Fundmeldung ist veröffentlicht.</div>
+      ${meldungCard(m)}
+      <h2>Nächster Schritt</h2>
+      <p>Bitte bring den Gegenstand zu einer Dienststelle, z. B. <strong>Polizeistation Pasing</strong> oder <strong>Bürgerbüro Laim</strong>. Dort wird die Abgabe registriert.</p>
+      <button class="btn" data-step="abgabe">Weiter: Abgabe an der Dienststelle (Operator)</button>`;
+  }
+};
+
+/* ===== Ansichten Sucher ===== */
+const SUCHER = {
+  start() {
+    return `<h2>Hallo Steffen!</h2>
+      <p class="hint">Was möchtest du tun?</p>
+      <button class="bigchoice" data-go="suche"><strong>Ich suche etwas</strong>Veröffentlichte Fundmeldungen durchsuchen</button>
+      <button class="bigchoice" data-go="meine"><strong>Meine Reservierungen</strong>Status und Abholdaten</button>`;
+  },
+  suche() {
+    const q = ui.ctx.q ?? "Schlüssel";
+    const searched = ui.ctx.searched;
+    let results = "";
+    if (searched) {
+      const term = q.trim().toLowerCase();
+      const hits = state.meldungen.filter(m => m.status === "VEROEFFENTLICHT" &&
+        (m.bez.toLowerCase().includes(term) || m.beschreibung.toLowerCase().includes(term)));
+      results = hits.length
+        ? `<p class="hint">${hits.length} Treffer für „${esc(q)}“</p>` + hits.map(m => meldungCard(m, `<button class="btn" data-detail="${m.id}">Details ansehen</button>`)).join("")
+        : `<div class="notice warn" role="status">Kein Treffer für „${esc(q)}“. Versuche einen anderen Suchbegriff.</div>`;
+    }
+    return `<button class="back" data-go="start">← Zurück</button>
+      <h2>Fundmeldungen durchsuchen</h2>
+      <div class="field"><label for="q">Suchbegriff</label>
+        <div class="row"><input id="q" type="search" value="${esc(q)}" style="flex:1"><button class="btn" data-act="suchen">Suchen</button></div>
+        <span class="hint">Es werden nur veröffentlichte Fundmeldungen angezeigt.</span></div>
+      ${results}`;
+  },
+  detail() {
+    const m = state.meldungen.find(x => x.id === ui.ctx.detailId);
+    const kann = m.status === "VEROEFFENTLICHT" && !m.reserviertVon;
+    return `<button class="back" data-go="suche">← Zur Suche</button>
+      <h2>${esc(m.bez)}</h2>
+      ${meldungCard(m)}
+      <p class="hint">Passt die Beschreibung zu deinem Gegenstand? Dann reserviere ihn. Die Dienststelle prüft deine Reservierung und gibt dir danach die Abholdaten.</p>
+      <button class="btn" data-act="reservieren" ${kann ? "" : "disabled"}>Fundgegenstand reservieren</button>
+      ${kann ? "" : '<p class="hint">Diese Fundmeldung ist bereits reserviert.</p>'}`;
+  },
+  meine() {
+    const mine = state.meldungen.filter(m => m.reserviertVon === "Steffen" || (m.abgeholtVon === "Steffen"));
+    const body = mine.length ? mine.map(m => {
+      let info = "";
+      if (m.status === "RESERVIERT") info = '<div class="notice info">Reserviert – die Dienststelle prüft deine Angaben. Abholdaten folgen nach der Zusage.</div>';
+      if (m.status === "ZUR_ABHOLUNG_BEREIT") info = `<div class="notice ok"><strong>Zusage erhalten.</strong><br>Abholung bei: ${esc(m.station)}<br>Bitte Ausweis mitbringen und den Gegenstand beschreiben.</div>`;
+      if (m.status === "ARCHIVIERT") info = '<div class="notice ok">Abgeholt – Vorgang abgeschlossen.</div>';
+      return meldungCard(m, info);
+    }).join("") : '<p class="hint">Du hast aktuell keine Reservierungen.</p>';
+    const abgelehnt = ui.ctx.abgelehnt ? '<div class="notice warn">Eine Reservierung wurde abgelehnt. Die Fundmeldung ist wieder veröffentlicht.</div>' : "";
+    const next = mine.some(m => m.status === "ZUR_ABHOLUNG_BEREIT") ? '<button class="btn" data-step="abholung">Weiter: Abholung an der Dienststelle (Operator)</button>' : "";
+    return `<button class="back" data-go="start">← Zurück</button><h2>Meine Reservierungen</h2>${abgelehnt}${body}${next}`;
+  }
+};
+
+/* ===== Ansichten Operator ===== */
+const OPERATOR = {
+  start() {
+    const offenAbgabe = state.meldungen.filter(m => m.status === "VEROEFFENTLICHT" && !m.station);
+    const anfragen = state.meldungen.filter(m => m.status === "RESERVIERT" && m.station === "Polizeistation Pasing");
+    const abholung = state.meldungen.filter(m => m.status === "ZUR_ABHOLUNG_BEREIT" && m.station === "Polizeistation Pasing");
+    const sec = (title, list, btn) => `<h2 style="font-size:1rem">${title}</h2>` +
+      (list.length ? list.map(m => meldungCard(m, btn(m))).join("") : '<p class="hint">Keine offenen Vorgänge.</p>');
+    return `<p class="hint">Dienststelle: <strong>Polizeistation Pasing</strong></p>
+      ${sec("Abgaben registrieren", offenAbgabe, m => `<button class="btn" data-act="abgabe" data-id="${m.id}">Abgabe registrieren und einlagern</button>`)}
+      ${sec("Reservierungen prüfen", anfragen, m => `<span class="meta">Reserviert von: ${esc(m.reserviertVon)}</span>
+        <div class="row"><button class="btn" data-act="zusage" data-id="${m.id}">Zusage erteilen</button>
+        <button class="btn danger" data-act="ablehnen" data-id="${m.id}">Ablehnen</button></div>`)}
+      ${sec("Abholungen", abholung, m => `<span class="meta">Abholer: ${esc(m.reserviertVon)}</span>
+        <button class="btn" data-pruef="${m.id}">Abholung prüfen</button>`)}`;
+  },
+  pruefen() {
+    const m = state.meldungen.find(x => x.id === ui.ctx.pruefId);
+    return `<button class="back" data-go="start">← Zurück</button>
+      <h2>Abholung prüfen</h2>
+      ${meldungCard(m)}
+      <div class="field"><label for="p-ausweis">Ausweisnummer des Abholers</label><input id="p-ausweis" type="text" value="L01X00T47"></div>
+      <div class="field"><label for="p-angaben">Beschreibung des Gegenstands durch den Abholer</label><textarea id="p-angaben">Silberner Ring mit Anhänger M.K.</textarea></div>
+      <p class="hint">Simuliert: Der Nachweis gilt als erbracht, wenn beide Felder ausgefüllt sind.</p>
+      <div class="row"><button class="btn" data-act="uebergeben">Nachweis erbracht – übergeben</button>
+      <button class="btn danger" data-act="nichtNachgewiesen">Nicht nachgewiesen</button></div>`;
+  },
+  ergebnis() {
+    return ui.ctx.ergebnis === "ok"
+      ? `<div class="notice ok"><strong>Übergeben.</strong> Der Gegenstand wurde ausgelagert, der Vorgang ist archiviert.</div>
+         <p>Das R1-Szenario ist vollständig durchgespielt.</p>
+         <button class="btn secondary" data-go="start">Zur Übersicht</button>`
+      : `<div class="notice warn"><strong>Nicht übergeben.</strong> Die Reservierung wurde aufgehoben, die Fundmeldung ist wieder veröffentlicht. Der Gegenstand bleibt in der Dienststelle.</div>
+         <button class="btn secondary" data-go="start">Zur Übersicht</button>`;
+  }
+};
+const VIEWS = { finder: FINDER, sucher: SUCHER, operator: OPERATOR };
+
+/* ===== Aktionen ===== */
+function readForm() {
+  return {
+    bez: $("#f-bez").value, beschreibung: $("#f-beschr").value, fundort: $("#f-ort").value,
+    fundzeit: $("#f-zeit").value, tel: $("#f-tel").value, fotos: (ui.ctx.form || { fotos: 0 }).fotos
+  };
+}
+const ACTIONS = {
+  foto() { const f = readForm(); f.fotos = Math.min(3, f.fotos + 1); ui.ctx.form = f; ui.ctx.err = null; render(); },
+  veroeffentlichen() {
+    const f = readForm(); ui.ctx.form = f;
+    const fehlend = [["Gegenstand", f.bez], ["Beschreibung", f.beschreibung], ["Fundort", f.fundort], ["Fundzeit", f.fundzeit], ["Telefonnummer", f.tel]]
+      .filter(([, v]) => !v.trim()).map(([k]) => k);
+    if (fehlend.length) { ui.ctx.err = "Bitte ausfüllen: " + fehlend.join(", "); render(); return; }
+    if (f.fotos < 1) { ui.ctx.err = "Bitte mindestens ein Foto aufnehmen."; render(); return; }
+    const m = { id: state.nextId++, bez: f.bez, beschreibung: f.beschreibung, fundort: f.fundort, fundzeit: f.fundzeit, fotos: f.fotos, status: "VEROEFFENTLICHT", station: null, reserviertVon: null };
+    state.meldungen.unshift(m);
+    ui.ctx = { neueId: m.id };
+    mark("melden");
+    go("finder", "fertig");
+  },
+  abgabe(id) {
+    const m = state.meldungen.find(x => x.id === id);
+    m.station = "Polizeistation Pasing";
+    mark("abgabe");
+    render();
+  },
+  suchen() { ui.ctx.q = $("#q").value; ui.ctx.searched = true; if (ui.ctx.q.trim()) mark("suchen"); render(); },
+  reservieren() {
+    const m = state.meldungen.find(x => x.id === ui.ctx.detailId);
+    if (m.status !== "VEROEFFENTLICHT" || m.reserviertVon) return;
+    m.status = "RESERVIERT"; m.reserviertVon = "Steffen";
+    notify("Steffen", `Reservierung für „${m.bez}“ eingegangen. Die Dienststelle prüft deine Angaben.`);
+    mark("reserv");
+    ui.ctx.abgelehnt = false;
+    go("sucher", "meine");
+  },
+  zusage(id) {
+    const m = state.meldungen.find(x => x.id === id);
+    m.status = "ZUR_ABHOLUNG_BEREIT";
+    notify("Steffen", `Zusage: „${m.bez}“ liegt bei ${m.station}. Bitte Ausweis mitbringen.`);
+    mark("zusage");
+    render();
+  },
+  ablehnen(id) {
+    const m = state.meldungen.find(x => x.id === id);
+    m.status = "VEROEFFENTLICHT"; m.reserviertVon = null;
+    notify("Steffen", `Reservierung für „${m.bez}“ abgelehnt: Angaben passen nicht.`);
+    ui.ctx.abgelehnt = true;
+    render();
+  },
+  uebergeben() {
+    const m = state.meldungen.find(x => x.id === ui.ctx.pruefId);
+    if (!$("#p-ausweis").value.trim() || !$("#p-angaben").value.trim()) { ACTIONS.nichtNachgewiesen(); return; }
+    m.status = "ARCHIVIERT"; m.abgeholtVon = m.reserviertVon; m.reserviertVon = null; m.station = null;
+    mark("abholung"); mark("abholdat");
+    ui.ctx.ergebnis = "ok";
+    go("operator", "ergebnis");
+  },
+  nichtNachgewiesen() {
+    const m = state.meldungen.find(x => x.id === ui.ctx.pruefId);
+    m.status = "VEROEFFENTLICHT"; m.reserviertVon = null;
+    notify("Steffen", `Abholung von „${m.bez}“ abgelehnt: Identität oder Eigentum nicht nachgewiesen.`);
+    ui.ctx.ergebnis = "nein";
+    go("operator", "ergebnis");
+  }
+};
+
+/* ===== Rendern ===== */
+function render() {
+  document.querySelectorAll(".roles button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.role === ui.role)));
+  $("#who").textContent = PERSONEN[ui.role];
+  const view = ui.view[ui.role];
+  $("#screen").innerHTML = VIEWS[ui.role][view]();
+
+  // Schritte
+  const current = STEPS.findIndex(s => !state.done.has(s.key));
+  $("#steps").innerHTML = STEPS.map((s, i) => `<li><button data-stepidx="${i}" class="${state.done.has(s.key) ? "done" : ""} ${i === current ? "current" : ""}" ${i === current ? 'aria-current="step"' : ""}>
+      <span class="role r-${s.role}">${s.role === "finder" ? "Finder" : s.role === "sucher" ? "Sucher" : "Operator"}</span>
+      ${esc(s.label)}<span class="ids">${esc(s.ids)}</span></button></li>`).join("");
+
+  // Inbox & Daten
+  $("#inbox").innerHTML = state.inbox.length
+    ? state.inbox.map(n => `<li><span class="to">An ${esc(n.to)}:</span> ${esc(n.text)}</li>`).join("")
+    : '<li style="border-color:#d9d3c7">Noch keine Benachrichtigungen.</li>';
+  $("#datarows").innerHTML = state.meldungen.map(m => `<tr><td>${m.id}</td><td>${esc(m.bez)}</td><td><span class="status ${m.status}">${statusLabel(m.status)}</span></td><td>${esc(m.station || "–")}</td></tr>`).join("");
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button");
+  if (!t) return;
+  if (t.dataset.role) { ui.role = t.dataset.role; render(); return; }
+  if (t.dataset.go) { go(ui.role, t.dataset.go); return; }
+  if (t.dataset.switch) { go(t.dataset.switch, "start"); return; }
+  if (t.dataset.detail) { go("sucher", "detail", { detailId: Number(t.dataset.detail) }); return; }
+  if (t.dataset.pruef) { go("operator", "pruefen", { pruefId: Number(t.dataset.pruef) }); return; }
+  if (t.dataset.step) { const s = STEPS.find(x => x.key === t.dataset.step); go(s.role, s.view); return; }
+  if (t.dataset.stepidx) {
+    const s = STEPS[Number(t.dataset.stepidx)];
+    if (s.key === "suchen" || s.key === "reserv") ui.ctx.searched = ui.ctx.searched || false;
+    go(s.role, s.view); return;
+  }
+  if (t.dataset.act) { const id = t.dataset.id ? Number(t.dataset.id) : undefined; ACTIONS[t.dataset.act](id); return; }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.id === "q") { e.preventDefault(); ACTIONS.suchen(); }
+});
+$("#reset").addEventListener("click", () => { state = initialState(); ui = initialUi(); render(); });
+
+state = initialState(); ui = initialUi(); render();
+</script>
+</body>
+</html>
